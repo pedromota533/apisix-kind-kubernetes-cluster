@@ -1,19 +1,5 @@
-gateway:
-  type: NodePort
-  http:
-    enabled: true
-    nodePort: 30080
-  tls:
-    enabled: true
-    nodePort: 30443
-
 admin:
   enabled: true
-  type: NodePort
-  nodePort: 30090
   credentials:
     admin: admin
     viewer: viewer
-
-dashboard:
-  enabled: false

@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+SCRIPT_DIR="/home/pedro/WebApps/cluster/apisix"
+ROOT_DIR="/home/pedro/WebApps/cluster/apisix"
 BIN_DIR="$ROOT_DIR/bin"
 KIND="$BIN_DIR/kind"
 KUBECTL="$BIN_DIR/kubectl"
@@ -54,16 +54,20 @@ echo "==> Creating apisix namespace..."
 echo "==> Installing APISIX via Helm..."
 "$HELM" install apisix apisix/apisix \
   --namespace apisix \
-  --set gateway.type=NodePort \
-  --set gateway.http.nodePort=30080 \
-  --set gateway.tls.nodePort=30443 \
-  --set admin.enabled=true \
-  --set admin.type=NodePort \
-  --set admin.nodePort=30090 \
   -f "$SCRIPT_DIR/values.yaml"
 
+echo "==> Installing APISIX Dashboard..."
+"$HELM" install apisix-dashboard apisix/apisix-dashboard \
+  --namespace apisix
+
 echo "==> Waiting for APISIX to be ready..."
-"$KUBECTL" rollout status deployment/apisix-gateway -n apisix --timeout=180s
+"$KUBECTL" rollout status deployment/apisix -n apisix --timeout=180s
+
+echo "==> Waiting for APISIX Dashboard to be ready..."
+"$KUBECTL" rollout status deployment/apisix-dashboard -n apisix --timeout=180s
+
+echo "==> Applying NodePort services..."
+"$KUBECTL" apply -f "$SCRIPT_DIR/services.yaml"
 
 echo "==> Cluster info:"
 "$KUBECTL" get nodes
@@ -75,5 +79,7 @@ echo "==> APISIX services:"
 "$KUBECTL" get svc -n apisix
 
 echo ""
-echo "==> APISIX Gateway:  http://localhost:9080"
-echo "==> APISIX Admin API: http://localhost:9180"
+echo "==> APISIX Gateway:    http://localhost:80"
+echo "==> APISIX Admin API:  http://localhost:9180"
+echo "==> APISIX Dashboard:  http://localhost:9000"
+echo "    Dashboard login: admin / admin"
